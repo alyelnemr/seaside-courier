@@ -90,13 +90,14 @@ const emit = m => { if (host) { if (m.t === 'slap') { const l = links.get(m.to);
 function hear(d) {
   if (!d || typeof d !== 'object') return; const p = mates.get(d.from);
   if (d.t === 's' && p && d.s) { const s = d.s, k = Object.prototype.hasOwnProperty.call(SPEC, s.k) ? s.k : 'sedan'; p.seen = performance.now();
-    p.s = {x: num(s.x, -400, 400), y: num(s.y, 0, 9), z: num(s.z, -400, 400), w: num(s.w, -1e4, 1e4), m: !!s.m, k, c: /^#[0-9a-f]{6}$/i.test(s.c) ? s.c : '#ffc93c', s: num(s.s, 0, 99) | 0, d: num(s.d, -1, doors.length - 1) | 0, e: num(s.e, 0, 1e6) | 0, h: !!s.h, b: !!s.b, q: num(s.q, 0, 2) | 0}; }
+    p.s = {x: num(s.x, -400, 400), y: num(s.y, 0, 9), z: num(s.z, -400, 400), w: num(s.w, -1e4, 1e4), m: !!s.m, k, c: /^#[0-9a-f]{6}$/i.test(s.c) ? s.c : '#ffc93c', s: num(s.s, 0, 99) | 0, d: num(s.d, -1, doors.length - 1) | 0, e: num(s.e, 0, 1e6) | 0, h: !!s.h, b: !!s.b, q: num(s.q, 0, 2) | 0, l: num(s.l, 0, 2) | 0}; }
   else if (d.t === 'you' && !host) { id = num(d.id, 0, MAX) | 0; for (const a of (d.all || []).slice(0, MAX)) join(num(a.id, 0, MAX) | 0, nick(a.n)); for (const c of (d.cars || []).slice(0, 60)) parked(c); msg('You are in! Press the big button to play.'); menu(); }
   else if (d.t === 'in' && !host) join(num(d.id, 0, MAX) | 0, nick(d.n));
   else if (d.t === 'out' && !host) gone(d.id);
   else if (d.t === 'full') close('That room is full. A room holds 8 players.');
   else if (d.t === 'park') parked([d.s, d.x, d.z, d.w, 1]);
   else if (d.t === 'say' && p) { const w = SAY[num(d.i, 0, SAY.length - 1) | 0]; N.say(p.name + ': “' + w + '”', 2.2); N.tone(520, .1, 'triangle', .1); N.tone(700, .12, 'triangle', .1, .1); }
+  else if (d.t === 'slap' && d.c && p && d.to === id) { if (N.busted) N.busted(p.name); }
   else if (d.t === 'slap' && p && d.to === id && N.mode() === 'play' && !me.inCar) { const x = me.x - p.x, z = me.z - p.z, l = Math.hypot(x, z) || 1; N.smack(.5); me.vx = x / l * 10; me.vz = z / l * 10; me.vy = 3.2; me.y = .05; N.say(p.name + ' slapped you!', 1.6); }
 }
 function parked(c) { const r = rides.find(r => r.sid && r.sid === c[0]); if (r && !(me.inCar && N.car() === r)) { r.x = num(c[1], -400, 400); r.z = num(c[2], -400, 400); r.yaw = num(c[3], -1e4, 1e4); if (c[4]) r.taken = true; r.by = 0; } }
@@ -150,15 +151,15 @@ setInterval(() => {                                    // about 12 times a secon
   if (!code) return; const c = N.car(), r = N.room(), now = performance.now(), m = N.mode(), driving = me.inCar ? c : null;
   if (wasIn && wasIn !== driving && wasIn.sid) emit({t: 'park', s: wasIn.sid, x: wasIn.x, z: wasIn.z, w: wasIn.yaw}); wasIn = driving;
   const f = v => Math.round(v * 100) / 100;
-  emit({t: 's', s: {x: f(me.x), y: f(me.y), z: f(me.z), w: f(driving ? c.yaw : me.yaw), m: driving ? 1 : 0, k: c.kind, c: c.col, s: driving && c.sid || 0, d: r ? doors.indexOf(r.door) : -1, e: N.earned(), h: N.swing() > 0 ? 1 : 0, b: N.got() ? 1 : 0, q: m === 'menu' ? 2 : m === 'pause' ? 1 : 0}});
+  emit({t: 's', s: {x: f(me.x), y: f(me.y), z: f(me.z), w: f(driving ? c.yaw : me.yaw), m: driving ? 1 : 0, k: c.kind, c: c.col, s: driving && c.sid || 0, d: r ? doors.indexOf(r.door) : -1, e: N.earned(), h: N.swing() > 0 ? 1 : 0, b: N.got() ? 1 : 0, q: m === 'menu' ? 2 : m === 'pause' ? 1 : 0, l: N.police ? 1 : N.wanted ? 2 : 0}});
   if (host) { for (const [k, p] of mates) if (now - p.seen > 20000) { const l = links.get(k); lost(k); if (l) l.close(); } } else if (now - last > 20000) close('The connection to the room was lost. You can join again with the same code.');
 }, 80);
 setInterval(() => {
   if (!code) return; board.textContent = '';
-  for (const [n, c, e, q] of [[myName(), '#ffc93c', N.earned(), 0], ...[...mates.values()].map(p => [p.name, p.col, p.s ? p.s.e : 0, p.s ? p.s.q : 2])].sort((a, b) => b[2] - a[2])) { const d = document.createElement('div'), i = document.createElement('i'); i.style.background = c; d.append(i, `${n} $${e}${q === 1 ? ' (paused)' : q === 2 ? ' (in the menu)' : ''}`); board.append(d); }
+  for (const [n, c, e, q, l] of [[myName(), '#ffc93c', N.earned(), 0, N.police ? 1 : N.wanted ? 2 : 0], ...[...mates.values()].map(p => [p.name, p.col, p.s ? p.s.e : 0, p.s ? p.s.q : 2, p.s ? p.s.l : 0])].sort((a, b) => b[2] - a[2])) { const d = document.createElement('div'), i = document.createElement('i'); i.style.background = c; d.append(i, `${n} $${e}${l === 1 ? ' police' : l === 2 ? ' WANTED' : ''}${q === 1 ? ' (paused)' : q === 2 ? ' (in the menu)' : ''}`); board.append(d); }
 }, 500);
 $('nMake').onclick = () => open(true); $('nJoin').onclick = () => open(false); $('nLeave').onclick = () => close('You left the room.');
 $('nCopy').onclick = async () => { const l = location.origin + location.pathname + '#' + code; try { await navigator.clipboard.writeText(l); msg('Link copied. Paste it in a message.'); } catch (e) { msg(l); } };
 addEventListener('pagehide', () => { if (peer) peer.destroy(); });
-menu(); window.__net = {mates, state: () => ({code, id, host, links: links.size})};
+menu(); window.__net = {mates, state: () => ({code, id, host, links: links.size})}; N.emit = emit; N.players = () => [...mates.values()];
 })();
