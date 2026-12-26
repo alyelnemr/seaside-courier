@@ -53,14 +53,18 @@ async function open(asHost) {
   let direct = true; try { await lib(); } catch (e) { direct = false; }
   const c = asHost ? [...crypto.getRandomValues(new Uint32Array(6))].map(v => ABC[v % ABC.length]).join('') : want;
   host = asHost; const p = peer = direct ? new window.Peer(asHost ? PRE + c : undefined, window.__peerTest || {}) : {on() {}, destroy() {}};
-  const slow = setTimeout(() => { if (peer === p && !code) close('Could not connect. Check the code and the internet on both devices, then try again.'); }, 25000);
+  const slow = setTimeout(() => { if (peer === p && !code) close('Could not connect. Check the code and the internet on both devices, then try again.'); }, 40000);
   const ready = () => { clearTimeout(slow); code = c; last = performance.now(); history.replaceState(null, '', '#' + c); menu(); };
   const made = () => { if (peer === p && host && !code) { id = 0; ready(); msg('Send the code or link to your family. Only people with it can join.'); } };
   const use = l => {                                   // the first route that works, direct or relay, is the one we keep
     if (peer !== p || up) { l.close(); return; } up = l;
     l.on('data', d => { if (peer !== p) return; last = performance.now(); if (d && d.t === 'you') ready(); hear(d); });
-    l.on('close', () => { if (peer === p) close('The room closed. You are back in your own city.'); });
-    l.send({t: 'hi', n: myName()});
+    l.on('close', () => { if (peer === p && up === l) close('The room closed. You are back in your own city.'); });
+    const hi = () => l.send({t: 'hi', n: myName()}); let n = 0; hi();
+    const again = setInterval(() => {                  // no answer: ask again, then start over on a fresh route
+      if (peer !== p || up !== l || code) { clearInterval(again); return; } if (++n < 4) { hi(); return; }
+      clearInterval(again); up = null; l.close(); if (net) net.stop(); net = null; viaRelay();
+    }, 1800);
   };
   const viaRelay = () => { if (peer === p && !up && !net) net = relay(c, host, host ? l => l.on('data', d => greet(l, d)) : use, made); };
   if (host || !direct) viaRelay(); else setTimeout(viaRelay, 3000);
@@ -134,10 +138,11 @@ function greet(c, d) {
     let k = 1; while (mates.has(k)) k++;
     if (k >= MAX) { c.send({t: 'full'}); setTimeout(() => c.close(), 500); return; }
     c.pid = k; const n = nick(d.n), all = [{id: 0, n: myName()}, ...[...mates.values()].map(p => ({id: p.id, n: p.name}))];
-    c.send({t: 'you', id: k, all, cars: rides.filter(r => r.sid).map(r => [r.sid, r.x, r.z, r.yaw, r.taken ? 1 : 0])});
+    c.you = {t: 'you', id: k, all, cars: rides.filter(r => r.sid).map(r => [r.sid, r.x, r.z, r.yaw, r.taken ? 1 : 0])}; c.send(c.you);
     tell({t: 'in', id: k, n}); links.set(k, c); join(k, n); c.on('close', () => lost(k)); return;
   }
   if (c.pid === undefined || links.get(c.pid) !== c) return;
+  if (d.t === 'hi') { c.send(c.you); return; }
   if (['s', 'slap', 'say', 'park'].includes(d.t)) { const m = {...d, from: c.pid}; hear(m, c.pid); if (d.t === 'slap') { const l = links.get(d.to); if (l) l.send(m); } else tell(m, c.pid); }
 }
 const lost = k => { if (links.delete(k)) { gone(k); tell({t: 'out', id: k}); } };
