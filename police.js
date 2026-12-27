@@ -38,6 +38,7 @@ N.ask = i => {
 let th = null; const held = [];
 const tip = new T.Mesh(new T.ConeGeometry(.45, .9, 4).rotateX(Math.PI), new T.MeshBasicMaterial({color: '#ff2a2a', fog: false})); tip.visible = false; S.add(tip);
 function figure() {
+  if (window.LOOKS) { const q = window.LOOKS.person({thief: 1, cl: '#22202a', look: 'stripes', pants: '#34435a'}); q.g.userData.L = q.L; S.add(q.g); return q.g; }
   const g = new T.Group(), b = new Batch(), skin = any(['#f2c29a', '#c98a5e', '#8a5638']);
   for (let i = 0; i < 6; i++) b.box(0, .82 + i * .103, 0, .47 + i * .01, .103, .29, i % 2 ? '#f4f4f4' : '#22202a');
   b.box(0, 1.44, 0, .14, .1, .14, skin); b.box(0, 1.5, 0, .28, .3, .28, skin); b.box(0, 1.7, 0, .31, .12, .31, '#22202a'); b.box(0, 1.61, -.02, .3, .08, .28, '#22202a');

@@ -166,6 +166,7 @@ function parked(c) { const r = rides.find(r => r.sid && r.sid === c[0]); if (r &
 
 /* ---------- the other players ---------- */
 function body(col) {
+  if (window.LOOKS) { const q = window.LOOKS.person({cl: col, sk: '#e8b088', cap: col, style: 'cap', look: 'hoodie', plain: 1}), k = new Batch(); k.box(0, 1, -.45, .4, .26, .3, '#c98d55'); q.parcel = k.mesh(flatMat); q.g.add(q.parcel); return q; }
   const g = new T.Group(), b = new Batch(), skin = '#e8b088';
   b.box(0, .82, 0, .48, .62, .3, col, {w2: .54}); b.box(0, 1.44, 0, .14, .1, .14, skin); b.box(0, 1.5, 0, .28, .3, .28, skin); b.box(0, 1.72, 0, .33, .1, .33, col); b.box(0, 1.72, -.22, .3, .03, .16, col);
   for (const e of [-1, 1]) b.box(e * .07, 1.63, -.145, .04, .05, .01, '#2a1a20'); b.box(0, 1.555, -.145, .1, .02, .01, '#a5483f'); g.add(b.mesh(flatMat));
